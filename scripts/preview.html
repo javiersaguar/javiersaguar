@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa del README</title>
+<style>
+  html, body { margin:0; height:100%; background:#050705; color:#c9ccc1; font:13px ui-monospace,SFMono-Regular,Consolas,monospace; overflow:hidden; }
+  body { display:flex; flex-direction:column; }
+  nav { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 12px; border-bottom:2px solid #2c2e29; background:#0c0d0b; white-space:nowrap; }
+  .group { display:flex; }
+  button { font:inherit; color:#8d9288; background:#131512; border:2px solid #2c2e29; margin-left:-2px; padding:4px 9px; cursor:pointer; }
+  button:first-child { margin-left:0; }
+  button[aria-pressed=true] { color:#0c0d0b; background:#5ce483; border-color:#5ce483; position:relative; }
+  button:focus-visible { outline:2px solid #b6f7c8; outline-offset:1px; }
+  #stage { flex:1; min-height:0; overflow:hidden; display:flex; justify-content:center; }
+  iframe { border:0; background:#0d1117; transform-origin:top center; flex:none; }
+</style>
+<nav>
+  <div class="group" data-key="v"><button value="new">Nuevo</button><button value="old">El de ahora</button></div>
+  <div class="group" data-key="theme"><button value="dark">Oscuro</button><button value="light">Claro</button></div>
+  <div class="group" data-key="w"><button value="1280">Escritorio</button><button value="1024">Portátil</button><button value="390">Móvil</button></div>
+  <button id="again">Reiniciar animaciones</button>
+</nav>
+<div id="stage"><iframe title="Perfil"></iframe></div>
+<script>
+  const state = { v: 'new', theme: 'dark', w: '1280', ...Object.fromEntries(new URLSearchParams(location.hash.slice(1))) };
+  const frame = document.querySelector('iframe'), stage = document.querySelector('#stage');
+  function fit() {
+    const w = Number(state.w), k = Math.min(1, stage.clientWidth / w);
+    frame.style.width = `${w}px`;
+    frame.style.height = `${stage.clientHeight / k}px`;
+    frame.style.transform = `scale(${k})`;
+    // A frame wider than the stage is centred from its own middle.
+    frame.style.marginInline = `${Math.min(0, (stage.clientWidth - w) / 2)}px`;
+  }
+  let place = 0;
+  function load(keep = true) {
+    if (keep) { try { const d = frame.contentDocument.documentElement; place = d.scrollTop / (d.scrollHeight - d.clientHeight || 1); } catch { place = 0; } } else place = 0;
+    for (const b of document.querySelectorAll('.group button')) b.setAttribute('aria-pressed', state[b.parentNode.dataset.key] === b.value);
+    history.replaceState(null, '', `#${new URLSearchParams(state)}`);
+    fit();
+    frame.src = `/page?v=${state.v}&theme=${state.theme}`;
+  }
+  frame.addEventListener('load', () => { const d = frame.contentDocument?.documentElement; if (d) d.scrollTop = place * (d.scrollHeight - d.clientHeight); });
+  document.querySelector('nav').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.parentNode.dataset.key) state[b.parentNode.dataset.key] = b.value;
+    load();
+  });
+  new ResizeObserver(fit).observe(stage);
+  load();
+</script>
+</html>
